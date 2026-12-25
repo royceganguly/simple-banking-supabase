@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Banking System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0b0e15;
+    --surface:   #131720;
+    --card:      #1a2030;
+    --border:    #252e45;
+    --border2:   #2f3d5c;
+    --accent:    #4e8df5;
+    --accent2:   #7b5cf0;
+    --success:   #3ecf8e;
+    --danger:    #f75f5f;
+    --warn:      #f59e42;
+    --text:      #dde3f7;
+    --sub:       #6b7ba4;
+    --sub2:      #3f4f72;
+    --serif:     'DM Serif Display', serif;
+    --sans:      'DM Sans', sans-serif;
+    --mono:      'DM Mono', monospace;
+    --radius:    10px;
+    --radius-lg: 16px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+  }
+
+  /* ── App shell ── */
+  #app {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 460px;
+    animation: fadeUp 0.25s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Top accent bar ── */
+  .accent-bar {
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    margin-bottom: 32px;
+  }
+
+  /* ── Typography ── */
+  .title {
+    font-family: var(--serif);
+    font-size: 2rem;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--sub);
+    margin-bottom: 28px;
+  }
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--sub);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  /* ── Card / surface ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  /* ── Inputs ── */
+  input[type="text"],
+  input[type="password"],
+  input[type="number"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 16px;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--sub2); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    transition: filter 0.15s, transform 0.1s;
+    margin-bottom: 10px;
+  }
+  .btn:hover  { filter: brightness(1.12); }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary   { background: var(--accent);   color: #fff; }
+  .btn-secondary { background: var(--surface);  color: var(--text); border: 1px solid var(--border); }
+  .btn-success   { background: var(--success);  color: #0b1a12; }
+  .btn-danger    { background: var(--danger);   color: #fff; }
+  .btn-purple    { background: var(--accent2);  color: #fff; }
+  .btn-sm {
+    display: inline-block;
+    width: auto;
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+
+  /* ── Back link ── */
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--sub);
+    cursor: pointer;
+    margin-bottom: 24px;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--text); }
+
+  /* ── Error / info messages ── */
+  .msg {
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    display: none;
+  }
+  .msg.show  { display: block; }
+  .msg-error { background: rgba(247,95,95,0.1); color: var(--danger); border: 1px solid rgba(247,95,95,0.25); }
+  .msg-ok    { background: rgba(62,207,142,0.1); color: var(--success); border: 1px solid rgba(62,207,142,0.25); }
+  .msg-warn  { background: rgba(245,158,66,0.1); color: var(--warn);    border: 1px solid rgba(245,158,66,0.25); }
+
+  /* ── Home card illustration ── */
+  .card-illustration {
+    background: linear-gradient(135deg, #1c2a4a 0%, #0f1a30 100%);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    padding: 26px 28px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-illustration::before {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    background: rgba(78,141,245,0.07);
+  }
+  .card-illustration .ci-brand {
+    font-family: var(--serif);
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 20px;
+  }
+  .card-illustration .ci-number {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--text);
+    letter-spacing: 0.15em;
+    margin-bottom: 18px;
+  }
+  .card-illustration .ci-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .ci-label { font-size: 10px; color: var(--sub); text-transform: uppercase; letter-spacing: 0.08em; }
+  .ci-value { font-family: var(--mono); font-size: 13px; color: var(--text); margin-top: 2px; }
+  .chip {
+    width: 38px; height: 28px;
+    background: linear-gradient(135deg, #c8a951, #9a7a30);
+    border-radius: 5px;
+    position: relative;
+  }
+  .chip::before {
+    content: '';
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 1px;
+    background: rgba(0,0,0,0.3);
+    transform: translateX(-50%);
+  }
+  .chip::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 1px;
+    background: rgba(0,0,0,0.3);
+    transform: translateY(-50%);
+  }
+
+  /* ── Dashboard balance card ── */
+  .balance-card {
+    background: linear-gradient(135deg, #162040 0%, #0e1828 100%);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .balance-card .masked { font-family: var(--mono); font-size: 13px; color: var(--sub); margin-bottom: 12px; }
+  .balance-card .balance-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sub); }
+  .balance-card .balance-amount {
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    color: var(--success);
+    margin: 4px 0 6px;
+  }
+  .balance-card .balance-ts { font-size: 12px; color: var(--sub2); }
+
+  /* ── Action grid ── */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .action-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .action-btn:hover { background: var(--border); border-color: var(--border2); }
+  .action-btn .ab-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .ab-blue   { background: rgba(78,141,245,0.15); color: var(--accent); }
+  .ab-purple { background: rgba(123,92,240,0.15); color: var(--accent2); }
+  .ab-gray   { background: rgba(107,123,164,0.15); color: var(--sub); }
+  .ab-red    { background: rgba(247,95,95,0.15);  color: var(--danger); }
+
+  /* ── Transaction row ── */
+  .txn-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .txn-row:last-child { border-bottom: none; }
+  .txn-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .txn-dot.credit { background: var(--success); }
+  .txn-dot.debit  { background: var(--danger); }
+  .txn-note  { font-size: 13px; flex: 1; }
+  .txn-ts    { font-size: 11px; color: var(--sub); }
+  .txn-amt   { font-family: var(--mono); font-size: 13px; font-weight: 500; text-align: right; }
+  .txn-amt.credit { color: var(--success); }
+  .txn-amt.debit  { color: var(--danger); }
+
+  /* ── Header bar ── */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .top-bar .brand { font-family: var(--serif); font-size: 1.1rem; color: var(--accent); }
+  .top-bar .logout { font-size: 12px; color: var(--sub); cursor: pointer; transition: color 0.15s; }
+  .top-bar .logout:hover { color: var(--danger); }
+
+  /* ── Divider ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* ── Section heading ── */
+  .section-heading {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--sub);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  /* ── Modal overlay ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    width: 100%;
+    max-width: 360px;
+    animation: fadeUp 0.2s ease;
+  }
+  .modal-title { font-family: var(--serif); font-size: 1.3rem; margin-bottom: 16px; }
+
+  /* ── Generated credentials box ── */
+  .cred-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .cred-val {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    word-break: break-all;
+    margin-top: 4px;
+  }
+
+  /* ── Scrollable history ── */
+  .history-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .history-scroll::-webkit-scrollbar { width: 4px; }
+  .history-scroll::-webkit-scrollbar-track { background: transparent; }
+  .history-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; color: var(--sub); font-size: 13px; padding: 24px 0; }
+
+  /* ── Warning banner ── */
+  .warn-banner {
+    background: rgba(245,158,66,0.08);
+    border: 1px solid rgba(245,158,66,0.2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--warn);
+    margin-top: 12px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 500px) {
+    .title { font-size: 1.6rem; }
+    .balance-card .balance-amount { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════════════════
+       HOME SCREEN
+  ══════════════════════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="accent-bar"></div>
+
+    <div class="card-illustration">
+      <div class="ci-brand">⬡ Simple Banking</div>
+      <div class="ci-number">•••• •••• •••• 0000</div>
+      <div class="ci-footer">
+        <div>
+          <div class="chip"></div>
+        </div>
+        <div>
+          <div class="ci-label">Valid thru</div>
+          <div class="ci-value">MM / YY</div>
+        </div>
+        <div>
+          <div class="ci-label">Cardholder</div>
+          <div class="ci-value">— — —</div>
+        </div>
+      </div>
+    </div>
+
+    <h1 class="title">Simple Banking</h1>
+    <p class="subtitle">Your money, simplified.</p>
+
+    <button class="btn btn-primary" onclick="showScreen('login')">Log In</button>
+    <button class="btn btn-secondary" onclick="showScreen('register')">Create Account</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       LOGIN SCREEN
+  ══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-login">
+    <div class="accent-bar"></div>
+    <div class="back-link" onclick="showScreen('home')">← Back</div>
+    <h1 class="title">Welcome Back</h1>
+    <p class="subtitle">Sign in to your account</p>
+
+    <div class="card">
+      <div class="section-label">Card Number</div>
+      <input type="text" id="login-card" placeholder="1234 5678 9012 3456" maxlength="19" oninput="fmtCardInput(this)">
+      <div class="section-label">PIN</div>
+      <input type="password" id="login-pin" placeholder="••••" maxlength="4">
+      <div id="login-msg" class="msg msg-error"></div>
+      <button class="btn btn-primary" style="margin-bottom:0" onclick="doLogin()">Sign In</button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('register')">Create Account</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       REGISTER SCREEN
+  ══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-register">
+    <div class="accent-bar"></div>
+    <div class="back-link" onclick="showScreen('home')">← Back</div>
+    <h1 class="title">Open Account</h1>
+    <p class="subtitle">Your credentials are generated securely</p>
+
+    <div class="card" id="reg-before">
+      <p style="font-size:13px; color:var(--sub); margin-bottom:18px;">
+        Click below to instantly generate a unique card number and PIN for your new account.
+      </p>
+      <button class="btn btn-success" style="margin-bottom:0" onclick="doRegister()">Generate My Card</button>
+    </div>
+
+    <div class="card" id="reg-after" style="display:none">
+      <p style="font-size:13px; color:var(--success); margin-bottom:14px; font-weight:500">✓ Account created!</p>
+      <div class="section-label">Card Number</div>
+      <div class="cred-box">
+        <div class="cred-val" id="reg-card-out"></div>
+      </div>
+      <div class="section-label">PIN</div>
+      <div class="cred-box">
+        <div class="cred-val" id="reg-pin-out"></div>
+      </div>
+      <div class="warn-banner">⚠ Save your credentials — they won't be shown again.</div>
+      <button class="btn btn-primary" style="margin-top:16px; margin-bottom:0" onclick="showScreen('login')">Go to Login</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       DASHBOARD SCREEN
+  ══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-dash">
+    <div class="top-bar">
+      <div class="brand">⬡ Simple Banking</div>
+      <div class="logout" onclick="doLogout()">Log Out →</div>
+    </div>
+
+    <div class="balance-card">
+      <div class="masked" id="dash-masked">•••• •••• •••• ••••</div>
+      <div class="balance-label">Available Balance</div>
+      <div class="balance-amount" id="dash-balance">$0.00</div>
+      <div class="balance-ts" id="dash-ts"></div>
+    </div>
+
+    <div class="action-grid">
+      <button class="action-btn" onclick="openModal('income')">
+        <div class="ab-icon ab-blue">+</div>Add Income
+      </button>
+      <button class="action-btn" onclick="showScreen('transfer')">
+        <div class="ab-icon ab-purple">⇌</div>Transfer
+      </button>
+      <button class="action-btn" onclick="showScreen('history')">
+        <div class="ab-icon ab-gray">⏱</div>History
+      </button>
+      <button class="action-btn" onclick="confirmClose()">
+        <div class="ab-icon ab-red">✕</div>Close Account
+      </button>
+    </div>
+
+    <div class="section-heading">Recent Transactions</div>
+    <div class="card" style="padding: 8px 16px;">
+      <div id="dash-txns"><div class="empty">No transactions yet.</div></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TRANSFER SCREEN
+  ══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-transfer">
+    <div class="accent-bar" style="background: linear-gradient(90deg, var(--accent2), var(--accent));"></div>
+    <div class="back-link" onclick="showScreen('dash')">← Dashboard</div>
+    <h1 class="title">Transfer Money</h1>
+    <p class="subtitle">Send funds to another account</p>
+
+    <div class="card">
+      <div class="section-label">Recipient Card Number</div>
+      <input type="text" id="tf-card" placeholder="1234 5678 9012 3456" maxlength="19" oninput="fmtCardInput(this)">
+      <div class="section-label">Amount ($)</div>
+      <input type="number" id="tf-amount" placeholder="0.00" min="0.01" step="0.01">
+      <div id="tf-msg" class="msg"></div>
+      <button class="btn btn-purple" style="margin-bottom:0" onclick="doTransfer()">Send Transfer</button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('dash')">Cancel</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       HISTORY SCREEN
+  ══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-history">
+    <div class="accent-bar" style="background: linear-gradient(90deg, var(--sub), var(--accent));"></div>
+    <div class="back-link" onclick="showScreen('dash')">← Dashboard</div>
+    <h1 class="title">History</h1>
+    <p class="subtitle">Last 20 transactions</p>
+    <div class="card">
+      <div class="history-scroll" id="hist-list">
+        <div class="empty">No transactions yet.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ══════════════════════════════════════════════
+     ADD INCOME MODAL
+══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-income">
+  <div class="modal-box">
+    <div class="modal-title">Add Income</div>
+    <div class="section-label">Amount ($)</div>
+    <input type="number" id="income-amount" placeholder="0.00" min="0.01" step="0.01">
+    <div id="income-msg" class="msg"></div>
+    <button class="btn btn-success" onclick="doAddIncome()">Add to Balance</button>
+    <button class="btn btn-secondary" style="margin-bottom:0" onclick="closeModal('income')">Cancel</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     CONFIRM CLOSE MODAL
+══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-close">
+  <div class="modal-box">
+    <div class="modal-title">Close Account</div>
+    <p style="font-size:13px; color:var(--sub); margin-bottom:20px; line-height:1.6">
+      Are you sure you want to permanently close your account? This cannot be undone.
+    </p>
+    <button class="btn btn-danger" onclick="doCloseAccount()">Yes, Close My Account</button>
+    <button class="btn btn-secondary" style="margin-bottom:0" onclick="closeModal('close')">Cancel</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ── Supabase connection ──────────────────────────────────────────────────────
+// Paste your own values here (Supabase → Project Settings → API / Connect).
+// The publishable (anon) key is designed to be public; the database is locked
+// down so it can only call the five functions in schema.sql.
+const SUPABASE_URL = 'https://sterkkucngbkjblnnpwn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AyMccXYkRly4Q4w4ojhlXQ_xjXpI1MN';
+
+const configured = !SUPABASE_URL.startsWith('YOUR_') && !SUPABASE_KEY.startsWith('YOUR_');
+const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+async function rpc(name, args) {
+  if (!configured) return { ok: false, error: 'Set SUPABASE_URL and SUPABASE_KEY at the top of the script.' };
+  try {
+    const { data, error } = await sb.rpc(name, args);
+    if (error) return { ok: false, error: error.message };
+    return data;
+  } catch (e) {
+    return { ok: false, error: 'Network error. Please try again.' };
+  }
+}
+
+// Ignore extra clicks while a request is running (prevents double transfers).
+let busy = false;
+async function once(fn) {
+  if (busy) return;
+  busy = true;
+  try { await fn(); } finally { busy = false; }
+}
+
+// ── Formatting helpers ───────────────────────────────────────────────────────
+
+function fmtTs(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  return d.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+       + ', ' + d.toLocaleTimeString('en-GB');
+}
+function nowStr() { return fmtTs(); }
+function money(n) { return (+n).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtCardDisplay(n) {
+  const s = String(n).replace(/\s/g,'');
+  return s.match(/.{1,4}/g)?.join(' ') ?? s;
+}
+function maskCard(n) {
+  const s = String(n).replace(/\s/g,'');
+  return '•••• •••• •••• ' + s.slice(-4);
+}
+function fmtCardInput(el) {
+  const raw = el.value.replace(/\D/g,'').slice(0,16);
+  el.value = raw.match(/.{1,4}/g)?.join(' ') ?? raw;
+}
+
+// ── Session (kept in memory only; refreshing the page logs you out) ──────────
+
+let session = { card: null, pin: null };
+
+// ── Screen routing ────────────────────────────────────────────────────────────
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (name === 'dash')     refreshDash();
+  if (name === 'history')  refreshHistory();
+  if (name === 'transfer') {
+    document.getElementById('tf-card').value = '';
+    document.getElementById('tf-amount').value = '';
+    hideMsg('tf-msg');
+  }
+}
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+
+function doLogin() {
+  return once(async () => {
+    const card = document.getElementById('login-card').value.replace(/\s/g,'');
+    const pin  = document.getElementById('login-pin').value.trim();
+    if (!card || !pin) return showMsg('login-msg', 'Please enter your card number and PIN.', 'error');
+    const r = await rpc('get_account', { p_card: card, p_pin: pin, p_limit: 4 });
+    if (!r.ok) return showMsg('login-msg', r.error, 'error');
+    session = { card, pin };
+    hideMsg('login-msg');
+    document.getElementById('login-card').value = '';
+    document.getElementById('login-pin').value  = '';
+    showScreen('dash');
+  });
+}
+
+function doLogout() {
+  session = { card: null, pin: null };
+  showScreen('home');
+}
+
+// ── Register ──────────────────────────────────────────────────────────────────
+
+function doRegister() {
+  return once(async () => {
+    const r = await rpc('create_account');
+    if (!r.ok) return alert(r.error || 'Could not create account.');
+    document.getElementById('reg-card-out').textContent = fmtCardDisplay(r.card);
+    document.getElementById('reg-pin-out').textContent  = r.pin;
+    document.getElementById('reg-before').style.display = 'none';
+    document.getElementById('reg-after').style.display  = 'block';
+  });
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+
+async function refreshDash() {
+  if (!session.card) return;
+  document.getElementById('dash-masked').textContent = maskCard(session.card);
+  const r = await rpc('get_account', { p_card: session.card, p_pin: session.pin, p_limit: 4 });
+  if (!r.ok) { alert(r.error); return doLogout(); }
+  document.getElementById('dash-balance').textContent = '$' + money(r.balance);
+  document.getElementById('dash-ts').textContent      = 'Updated ' + nowStr();
+  const el = document.getElementById('dash-txns');
+  el.innerHTML = r.txns.length ? r.txns.map(txnRow).join('') : '<div class="empty">No transactions yet.</div>';
+}
+
+function txnRow(t) {
+  const cls  = t.type === 'Credit' ? 'credit' : 'debit';
+  const sign = t.type === 'Credit' ? '+' : '-';
+  return `<div class="txn-row">
+    <div class="txn-dot ${cls}"></div>
+    <div class="txn-note">${esc(t.note || t.type)}</div>
+    <div>
+      <div class="txn-amt ${cls}">${sign}$${money(t.amount)}</div>
+      <div class="txn-ts">${esc(fmtTs(t.created_at))}</div>
+    </div>
+  </div>`;
+}
+
+// ── Add Income ────────────────────────────────────────────────────────────────
+
+function doAddIncome() {
+  return once(async () => {
+    const amount = parseFloat(document.getElementById('income-amount').value);
+    if (!amount || amount <= 0) return showMsg('income-msg', 'Enter a valid positive amount.', 'error');
+    const r = await rpc('add_income', { p_card: session.card, p_pin: session.pin, p_amount: amount });
+    if (!r.ok) return showMsg('income-msg', r.error, 'error');
+    closeModal('income');
+    document.getElementById('income-amount').value = '';
+    hideMsg('income-msg');
+    refreshDash();
+  });
+}
+
+// ── Transfer ──────────────────────────────────────────────────────────────────
+
+function doTransfer() {
+  return once(async () => {
+    const toCard = document.getElementById('tf-card').value.replace(/\s/g,'');
+    const amount = parseFloat(document.getElementById('tf-amount').value);
+    if (!amount || amount <= 0) return showMsg('tf-msg', 'Enter a valid positive amount.', 'error');
+    const r = await rpc('transfer', { p_card: session.card, p_pin: session.pin, p_to: toCard, p_amount: amount });
+    if (!r.ok) return showMsg('tf-msg', r.error, 'error');
+    showScreen('dash');
+  });
+}
+
+// ── Close Account ─────────────────────────────────────────────────────────────
+
+function confirmClose() { openModal('close'); }
+
+function doCloseAccount() {
+  return once(async () => {
+    const r = await rpc('close_account', { p_card: session.card, p_pin: session.pin });
+    if (!r.ok) { closeModal('close'); return alert(r.error); }
+    closeModal('close');
+    session = { card: null, pin: null };
+    showScreen('home');
+  });
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+
+async function refreshHistory() {
+  const el = document.getElementById('hist-list');
+  el.innerHTML = '<div class="empty">Loading…</div>';
+  const r = await rpc('get_account', { p_card: session.card, p_pin: session.pin, p_limit: 20 });
+  if (!r.ok) { el.innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  if (!r.txns.length) { el.innerHTML = '<div class="empty">No transactions found.</div>'; return; }
+  el.innerHTML = r.txns.map(t => {
+    const cls  = t.type === 'Credit' ? 'credit' : 'debit';
+    const sign = t.type === 'Credit' ? '+' : '-';
+    return `<div class="txn-row">
+      <div class="txn-dot ${cls}"></div>
+      <div style="flex:1">
+        <div class="txn-note">${esc(t.note || t.type)}</div>
+        <div class="txn-ts">${esc(fmtTs(t.created_at))}</div>
+      </div>
+      <div class="txn-amt ${cls}">${sign}$${money(t.amount)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Modal helpers ─────────────────────────────────────────────────────────────
+
+function openModal(name) { document.getElementById('modal-' + name).classList.add('open'); }
+function closeModal(name) { document.getElementById('modal-' + name).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ── Message helpers ───────────────────────────────────────────────────────────
+
+function showMsg(id, text, type = 'error') {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = `msg msg-${type} show`;
+}
+function hideMsg(id) {
+  document.getElementById(id).className = 'msg';
+}
+
+// ── Register screen reset on re-visit ────────────────────────────────────────
+document.querySelectorAll('[onclick="showScreen(\'register\')"]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('reg-before').style.display = 'block';
+    document.getElementById('reg-after').style.display  = 'none';
+  });
+});
+</script>
+</body>
+</html>
